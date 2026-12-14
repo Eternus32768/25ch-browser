@@ -7,8 +7,5 @@
     "directory": "./public",
     "binding": "ASSETS"
   },
-  "vars": {
-    "DRIVE_FOLDER_ID": "",
-    "GOOGLE_CLIENT_ID": ""
-  }
+  "keep_vars": true
 }
