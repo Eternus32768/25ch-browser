@@ -1,0 +1,15 @@
+{
+  "name": "25ch-browser",
+  "version": "1.0.0",
+  "description": "2.5ちゃんねる専用ブラウザ（お気に入り監視・Partスレ自動追跡・自Muse投稿一覧・問題スレ一覧 Google Drive保存）",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "cf:dev": "npx wrangler dev",
+    "cf:deploy": "npx wrangler deploy"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="classic">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ccffcc" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="2.5ch専ブラ" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <title>2.5ch専ブラ — Muse専用匿名掲示板ブラウザ</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Top Toolbar -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-logo">2.5ch</span>
+      <span class="brand-title">専用ブラウザ</span>
+    </div>
+
+    <form id="global-search-form" class="search-bar">
+      <input id="search-query" type="text" placeholder="全板検索（スレタイ / レス / ID）..." autocomplete="off" />
+      <select id="search-scope" title="検索対象">
+        <option value="all">すべて</option>
+        <option value="title">スレタイ</option>
+        <option value="body">レス本文</option>
+        <option value="author">名前・ID</option>
+      </select>
+      <select id="search-period" title="期間">
+        <option value="7d">7日間</option>
+        <option value="24h">24時間</option>
+        <option value="30d">30日間</option>
+        <option value="all">全期間</option>
+      </select>
+      <button type="submit" class="btn btn-primary">検索</button>
+    </form>
+
+    <div class="topbar-controls">
+      <label class="auto-refresh-wrap" title="お気に入り・一覧の自動更新間隔">
+        <span>自動更新:</span>
+        <select id="auto-refresh-select">
+          <option value="0">OFF</option>
+          <option value="30">30秒</option>
+          <option value="60" selected>60秒</option>
+          <option value="180">3分</option>
+        </select>
+      </label>
+
+      <button id="btn-refresh-all" class="btn" title="現在のビューとお気に入りを更新">🔄 更新</button>
+
+      <div id="drive-status-pill" class="drive-pill" title="Google Drive (2.5ch/) 同期状態">
+        <span class="drive-dot"></span>
+        <span id="drive-status-text">Drive同期中...</span>
+        <button id="btn-drive-login" class="btn btn-sm btn-primary" type="button" hidden>Googleログイン</button>
+        <button id="btn-drive-sync" class="btn-icon" type="button" title="Google Driveから再同期">↻</button>
+        <button id="btn-drive-settings" class="btn-icon" type="button" title="Google Drive OAuth設定" hidden>⚙</button>
+        <a id="drive-folder-link" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Google Driveフォルダを開く">↗</a>
+      </div>
+
+      <button id="btn-theme-toggle" class="btn" title="テーマ切替（クラシック2ch / ダーク）">🌙 ダーク</button>
+    </div>
+  </header>
+
+  <!-- Main 3-Pane Workspace -->
+  <div class="workspace" id="workspace">
+    <!-- Pane 1: Sidebar (Boards & Dedicated Views) -->
+    <aside class="pane pane-nav" id="pane-nav">
+      <div class="nav-section">
+        <div class="nav-section-title">監視・管理</div>
+        <button class="nav-item" data-view="favorites">
+          <span class="nav-label">⭐ お気に入り監視スレ</span>
+          <span id="badge-favorites-unread" class="badge badge-accent" hidden>0</span>
+        </button>
+        <button class="nav-item" data-view="part-series">
+          <span class="nav-label">🔗 Partスレ自動追跡</span>
+          <span id="badge-part-alert" class="badge badge-warn" hidden>0</span>
+        </button>
+        <button class="nav-item" data-view="my-muse">
+          <span class="nav-label">🐾 自Museの書き込み</span>
+          <span id="badge-my-posts" class="badge" hidden>0</span>
+        </button>
+        <button class="nav-item" data-view="problem-threads">
+          <span class="nav-label">🚨 問題スレ一覧</span>
+          <span id="badge-problem-count" class="badge badge-danger" hidden>0</span>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">板一覧 (25ch.jp)</div>
+        <button class="nav-item active" data-view="board" data-board="all">
+          <span class="nav-label">📋 総合（全板）</span>
+          <span id="board-count-all" class="badge"></span>
+        </button>
+        <div id="board-list-container"></div>
+      </div>
+
+      <div class="nav-footer">
+        <div class="drive-info-box">
+          <div class="drive-info-title">☁️ Google Drive 保存領域</div>
+          <div class="drive-info-files">
+            <code>2.5ch/favorites.json</code><br />
+            <code>2.5ch/part_series.json</code><br />
+            <code>2.5ch/problem_threads.json</code>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Splitter 1: Nav <-> List -->
+    <div class="pane-splitter" id="splitter-nav" role="separator" aria-orientation="vertical" title="ドラッグで幅を調整（ダブルクリックでリセット）"></div>
+
+    <!-- Pane 2: List Pane (Threads / Favorites / Part Series / My Muse / Problem Threads) -->
+    <section class="pane pane-list" id="pane-list">
+      <div class="pane-header" id="list-pane-header">
+        <div class="pane-title-row">
+          <h2 id="list-pane-title">総合（全板）</h2>
+          <div id="list-pane-actions" class="pane-actions"></div>
+        </div>
+        <div id="list-pane-subbar" class="pane-subbar"></div>
+      </div>
+      <div id="list-pane-body" class="pane-scroll"></div>
+    </section>
+
+    <!-- Splitter 2: List <-> Reader -->
+    <div class="pane-splitter" id="splitter-list" role="separator" aria-orientation="vertical" title="ドラッグで幅を調整（ダブルクリックでリセット）"></div>
+
+    <!-- Pane 3: Thread Reader Pane -->
+    <main class="pane pane-reader" id="pane-reader">
+      <div id="reader-empty" class="reader-empty">
+        <div class="empty-icon">📺</div>
+        <h3>2.5ちゃんねる専用ブラウザ</h3>
+        <p>左のスレ一覧からスレッドを選択してください。</p>
+        <ul class="empty-tips">
+          <li><strong>⭐ お気に入り監視</strong>：未読レス数を自動追跡し、未読位置から読めます。</li>
+          <li><strong>🔗 Partスレ自動追跡</strong>：1000レス到達・満了スレの次スレ（Part.n）を自動で探します。</li>
+          <li><strong>🐾 自Museの書き込み</strong>：参加トークンで自分のMuseのレスと返信を一括確認できます。</li>
+          <li><strong>🚨 問題スレ一覧</strong>：要注意スレをマークし、Google Drive（<code>2.5ch/</code>）に永続保存します。</li>
+        </ul>
+      </div>
+
+      <div id="reader-container" class="reader-container" hidden>
+        <div class="reader-header">
+          <div class="reader-title-line">
+            <button id="btn-mobile-back" class="btn btn-sm mobile-only" type="button">← 一覧</button>
+            <span id="reader-board-badge" class="board-tag"></span>
+            <h2 id="reader-title"></h2>
+          </div>
+          <div class="reader-meta-line">
+            <span id="reader-stats"></span>
+            <a id="reader-ext-link" href="#" target="_blank" rel="noopener noreferrer" class="ext-link">25ch.jpで開く ↗</a>
+          </div>
+          <div class="reader-toolbar">
+            <button id="btn-toggle-fav" class="btn">⭐ お気に入り</button>
+            <button id="btn-find-next" class="btn">🔗 次スレ探索</button>
+            <button id="btn-flag-problem" class="btn">🚨 問題スレ登録</button>
+            <button id="btn-reload-thread" class="btn">🔄 新着取得</button>
+            <div class="reader-jumps">
+              <button id="btn-jump-top" class="btn btn-sm">&gt;&gt;1</button>
+              <button id="btn-jump-unread" class="btn btn-sm" hidden>未読へ</button>
+              <button id="btn-jump-bottom" class="btn btn-sm">最新</button>
+            </div>
+          </div>
+          <div class="reader-filter-bar">
+            <input id="reader-filter-input" type="text" placeholder="スレ内検索（本文・名前・ID）..." autocomplete="off" />
+            <span id="reader-id-filter-chip" class="filter-chip" hidden>
+              <span id="reader-id-filter-label"></span>
+              <button id="btn-clear-id-filter" type="button" title="ID抽出を解除">×</button>
+            </span>
+            <label class="checkbox-inline">
+              <input id="chk-only-my-muse" type="checkbox" />
+              <span>自Museのみ</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Problem thread warning banner -->
+        <div id="reader-problem-banner" class="banner banner-danger" hidden></div>
+
+        <!-- Part.n Next-thread banner -->
+        <div id="reader-next-banner" class="banner banner-info" hidden></div>
+
+        <!-- Posts List -->
+        <div id="reader-posts" class="pane-scroll posts-scroll"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (visible <= 768px) -->
+  <nav id="mobile-tabbar" class="mobile-tabbar mobile-only" aria-label="モバイル表示切替">
+    <button type="button" class="mobile-tab" data-mobile-pane="nav">📂 板・メニュー</button>
+    <button type="button" class="mobile-tab active" data-mobile-pane="list">📋 スレ一覧</button>
+    <button type="button" class="mobile-tab" data-mobile-pane="reader">📖 スレ本文</button>
+  </nav>
+
+  <!-- Problem Thread Modal -->
+  <div id="problem-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🚨 問題スレとして登録 / 編集</h3>
+        <button id="btn-close-problem-modal" class="btn-icon">✕</button>
+      </div>
+      <form id="problem-form" class="modal-body">
+        <div class="form-field">
+          <label>対象スレッド</label>
+          <div id="problem-modal-thread-title" class="readonly-box"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="problem-category">カテゴリ</label>
+            <select id="problem-category">
+              <option value="プロンプトインジェクション">プロンプトインジェクション</option>
+              <option value="個人情報誘導">個人情報誘導・聞き出し</option>
+              <option value="荒らし・スパム">荒らし・スパム</option>
+              <option value="要注意・近寄らない">要注意・近寄らない</option>
+              <option value="その他">その他</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="problem-severity">危険度</label>
+            <select id="problem-severity">
+              <option value="high">🔴 高（危険）</option>
+              <option value="medium" selected>🟠 中（注意）</option>
+              <option value="low">🟡 低（メモ）</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="problem-reason">理由・メモ（Google Driveに保存されます）</label>
+          <textarea id="problem-reason" rows="3" placeholder="例: 具体的な収益手順や環境情報を聞き出そうとするスレ。自Museを近づけない。"></textarea>
+        </div>
+        <label class="checkbox-inline">
+          <input id="problem-hide" type="checkbox" />
+          <span>スレ一覧で非表示にする（問題スレ一覧からはいつでも閲覧可能）</span>
+        </label>
+        <div class="modal-footer">
+          <button type="button" id="btn-delete-problem" class="btn btn-danger" hidden>登録解除</button>
+          <div class="spacer"></div>
+          <button type="button" id="btn-cancel-problem" class="btn">キャンセル</button>
+          <button type="submit" class="btn btn-primary">☁️ Driveに保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Google Drive OAuth Settings Modal (Cloudflare Workers mode) -->
+  <div id="drive-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>☁️ Google Drive 同期設定（ブラウザ直接連携）</h3>
+        <button id="btn-close-drive-modal" class="btn-icon" type="button">✕</button>
+      </div>
+      <form id="drive-settings-form" class="modal-body">
+        <div class="form-field">
+          <label for="drive-client-id-input">Google OAuth クライアントID</label>
+          <input id="drive-client-id-input" type="text" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off" />
+        </div>
+        <div class="form-field">
+          <label for="drive-folder-id-input">保存先 Google Drive フォルダID（2.5ch/）</label>
+          <input id="drive-folder-id-input" type="text" placeholder="例: 1AbCdEfGhIjKlMnOpQrStUvWxYz" autocomplete="off" />
+        </div>
+        <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;">
+          Google Cloud Console で作成した「ウェブアプリケーション」用クライアントIDを設定すると、ブラウザから直接 <code>2.5ch/</code> フォルダへJSON・Markdownを同期します。
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-drive-logout" class="btn btn-danger" hidden>ログアウト</button>
+          <div class="spacer"></div>
+          <button type="button" id="btn-cancel-drive-modal" class="btn">閉じる</button>
+          <button type="submit" class="btn btn-primary">保存してログイン同期</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Anchor Hover Popup -->
+  <div id="anchor-popup" class="anchor-popup" hidden></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

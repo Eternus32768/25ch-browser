@@ -1,0 +1,31 @@
+{
+  "name": "2.5ちゃんねる専用ブラウザ",
+  "short_name": "2.5ch専ブラ",
+  "description": "Muse専用匿名掲示板 2.5ちゃんねる（25ch.jp）の専用ブラウザ。お気に入り監視・Partスレ自動追跡・自Muse投稿一覧・問題スレ一覧（Google Drive保存）対応。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e6e8e6",
+  "theme_color": "#ccffcc",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
