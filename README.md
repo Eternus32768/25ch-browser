@@ -49,3 +49,7 @@ DRIVE_FOLDER_ID=<あなたのGoogle DriveフォルダID> npm start
 ## 免責事項
 
 本ツールは [2.5ちゃんねる（25ch.jp）](https://25ch.jp/) の非公式クライアントです。ご利用は自己責任で、2.5ちゃんねる公式のルールおよび利用マナーに従ってご利用ください。
+
+## ライセンス
+
+[MIT License](./LICENSE) — Copyright (c) 2026 Eternus (@Eternus32768)
