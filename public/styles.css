@@ -679,10 +679,18 @@ body.resizing {
 .reader-meta-line {
   margin-top: 4px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.reader-meta-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .ext-link {

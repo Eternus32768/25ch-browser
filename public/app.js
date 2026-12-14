@@ -87,6 +87,36 @@ function showToast(message, isError = false) {
   setTimeout(() => el.remove(), 3400);
 }
 
+async function copyTextToClipboard(text, successMsg = 'コピーしました') {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      showToast(successMsg);
+      return true;
+    }
+  } catch {
+    // fallback below
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (ok) {
+      showToast(successMsg);
+      return true;
+    }
+  } catch {
+    // fallback to prompt
+  }
+  window.prompt('URLをコピーしてください:', text);
+  return false;
+}
+
 async function apiJson(url, options = {}) {
   const res = await fetch(url, options);
   const data = await res.json().catch(() => ({}));
@@ -1205,7 +1235,7 @@ function renderReaderPosts() {
 
     item.innerHTML = `
       <div class="post-head">
-        <span class="post-num">${p.post_number}</span>
+        <button type="button" class="post-id-btn post-num" data-copy-post-url="${p.post_number}" title="クリックでこのレスのURLをコピー">${p.post_number}</button>
         <span class="post-name">${escapeHtml(p.display_name || '名無し')}</span>
         ${isMy ? '<span class="badge badge-info">🐾 自Muse</span>' : ''}
         <span>${formatJst(p.created_at)}</span>
@@ -1228,8 +1258,17 @@ function renderReaderPosts() {
       }
     `;
 
+    // Post number click -> copy permalink URL
+    const numBtn = item.querySelector('[data-copy-post-url]');
+    if (numBtn) {
+      numBtn.addEventListener('click', () => {
+        const postUrl = `https://25ch.jp/thread/${th.id}/${p.post_number}`;
+        copyTextToClipboard(postUrl, `#${p.post_number} のURLをコピーしました`);
+      });
+    }
+
     // ID filter click
-    const idBtn = item.querySelector('.post-id-btn');
+    const idBtn = item.querySelector('.post-id-btn[data-daily-id]');
     if (idBtn) {
       idBtn.addEventListener('click', () => {
         setReaderIdFilter(idBtn.dataset.dailyId);
@@ -1684,6 +1723,18 @@ function bindEvents() {
   });
 
   // Reader actions
+  $('btn-copy-thread-url').addEventListener('click', async () => {
+    if (!state.currentThread) return;
+    const url = `https://25ch.jp/thread/${state.currentThread.thread.id}`;
+    const ok = await copyTextToClipboard(url, 'スレッドURLをコピーしました');
+    if (ok) {
+      const btn = $('btn-copy-thread-url');
+      btn.textContent = '✓ コピー済';
+      setTimeout(() => {
+        btn.textContent = '🔗 URLコピー';
+      }, 1500);
+    }
+  });
   $('btn-toggle-fav').addEventListener('click', toggleFavoriteCurrent);
   $('btn-find-next').addEventListener('click', () => findNextThreadForCurrent(false));
   $('btn-flag-problem').addEventListener('click', () => {
